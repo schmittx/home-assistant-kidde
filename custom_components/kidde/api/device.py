@@ -1,6 +1,6 @@
 """Kidde API."""
 
-import datetime
+import datetime as dt
 from enum import StrEnum
 from http import HTTPMethod
 from typing import Any
@@ -57,12 +57,12 @@ class Device:
         return self.data.get("label")
 
     @property
-    def last_seen(self) -> datetime.datetime | None:
+    def last_seen(self) -> dt.datetime | None:
         """Last seen."""
         if last_seen := self.data.get("last_seen"):
-            return datetime.datetime.strptime(
+            return dt.datetime.strptime(
                 last_seen.strip("Z").split(".")[0], "%Y-%m-%dT%H:%M:%S"
-            ).replace(tzinfo=datetime.UTC)
+            ).replace(tzinfo=dt.UTC)
         return last_seen
 
     @property
@@ -154,12 +154,12 @@ class Device:
         return self.data.get("no_chirp_enabled")
 
     @property
-    def no_chirp_off_time(self) -> datetime.time | None:
+    def no_chirp_off_time(self) -> dt.time | None:
         """No chirp off time."""
         return self._convert_int_to_time(self.data.get("no_chirp_off_time"))
 
     @property
-    def no_chirp_on_time(self) -> datetime.time | None:
+    def no_chirp_on_time(self) -> dt.time | None:
         """No chirp on time."""
         return self._convert_int_to_time(self.data.get("no_chirp_on_time"))
 
@@ -175,7 +175,7 @@ class Device:
 
     async def set_property(self, key: str, value: Any) -> None:
         """Set property."""
-        if isinstance(value, datetime.time):
+        if isinstance(value, dt.time):
             value = self._convert_time_to_int(value)
         if not isinstance(key, str) or value is None:
             return
@@ -186,18 +186,18 @@ class Device:
         )
         self.data[key] = value
 
-    def _convert_int_to_time(self, value: int | None) -> datetime.time | None:
+    def _convert_int_to_time(self, value: int | None) -> dt.time | None:
         """Convert int to time."""
         if value is not None:
             hours = int(value / 60)
             minutes = int(value - (hours * 60))
-            return datetime.time(
+            return dt.time(
                 hour=hours,
                 minute=minutes,
             )
         return None
 
-    def _convert_time_to_int(self, value: datetime.time | None) -> int | None:
+    def _convert_time_to_int(self, value: dt.time | None) -> int | None:
         """Convert time to int."""
         if value is not None:
             return (value.hour * 60) + value.minute
