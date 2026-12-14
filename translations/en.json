@@ -1,7 +1,9 @@
 {
     "config": {
         "abort": {
-            "already_configured": "The desired account is already configured"
+            "already_configured": "The desired account is already configured",
+            "reauth_successful": "Re-authentication was successful",
+            "wrong_account": "The password belongs to a different Kidde account than the one configured."
         },
         "error": {
             "invalid_auth": "Invalid credentials",
@@ -16,6 +18,13 @@
                 },
                 "description": "Enter the email address and password associated with your account.",
                 "title": "Login to Kidde account"
+            },
+            "reauth_confirm": {
+                "data": {
+                    "password": "Password"
+                },
+                "description": "The login for {email} is no longer valid. Enter the password for this account.",
+                "title": "Re-authenticate Kidde account"
             },
             "locations": {
                 "data": {

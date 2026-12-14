@@ -1,5 +1,6 @@
 """Adds config flow for the Kidde integration."""
 
+from collections.abc import Mapping
 import logging
 from types import MappingProxyType
 from typing import Any
@@ -102,6 +103,53 @@ class KiddeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             ),
             errors=errors,
             last_step=False,
+        )
+
+    async def async_step_reauth(
+        self, entry_data: Mapping[str, Any]
+    ) -> config_entries.ConfigFlowResult:
+        """Handle reauthentication when the login is no longer valid."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        """Ask for the password again and update the config entry."""
+        errors: dict[str, str] = {}
+        reauth_entry = self._get_reauth_entry()
+        email = reauth_entry.data[CONF_EMAIL]
+
+        if user_input is not None:
+            api = KiddeAPI()
+            try:
+                await api.login(email=email, password=user_input[CONF_PASSWORD])
+            except KiddeAPIAuthError:
+                errors["base"] = "invalid_auth"
+            except Exception:
+                _LOGGER.exception("Unexpected error during reauthentication")
+                errors["base"] = "unknown"
+            else:
+                await self.async_set_unique_id(str(api.user_id))
+                self._abort_if_unique_id_mismatch(reason="wrong_account")
+                return self.async_update_reload_and_abort(
+                    reauth_entry,
+                    data_updates={
+                        CONF_PASSWORD: user_input[CONF_PASSWORD],
+                        CONF_COOKIES: api.cookies,
+                    },
+                )
+
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=probatio.Schema(
+                {
+                    probatio.Required(CONF_PASSWORD): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    ),
+                }
+            ),
+            description_placeholders={"email": email},
+            errors=errors,
         )
 
     async def async_finish_login(self, errors):
